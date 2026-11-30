@@ -25,19 +25,19 @@ Reproducible end-to-end benchmark (`querypulse benchmark --rows 25000` across `2
 ## Core Architecture
 
 ```mermaid
-flowchart TD
-    SRC["SQL Logs / .sql / pg_stat_statements"]
-    S1["1. Ingestion & AST Analyzer (pglast)<br/>Fingerprinting, PII scrubbing, CTE/alias & HOT write profiling"]
+flowchart LR
+    SRC["SQL Logs / .sql<br/>pg_stat_statements"]
+    S1["1. Ingestion & AST<br/>(pglast, PII scrub,<br/>HOT write profile)"]
 
-    S2["2. Telemetry Collector<br/>EXPLAIN (ANALYZE, BUFFERS), q-error & PG 18 Index Searches"]
-    S3["3. Semantic Plan-Tree Differ<br/>SEQ_SCAN_FLIP, NESTED_LOOP_FLIP, TEMP_SPILL, BUFFER_EXPLOSION"]
-    CI["CI/CD Regression Gate<br/>CLI / Markdown / JSON / SARIF 2.1.0"]
+    S2["2. Telemetry<br/>EXPLAIN BUFFERS<br/>q-error & PG 18"]
+    S3["3. Plan-Tree Differ<br/>SEQ_SCAN_FLIP<br/>TEMP_SPILL"]
+    CI["CI/CD Gate<br/>CLI / MD / SARIF"]
 
-    S4["4. Candidate Synthesizer<br/>Selectivity B-Tree, INCLUDE, Partial & GIN"]
-    S5["5. Pinned-Session hypopg & Solvers<br/>hypopg_create/hide_index, 0/1 Knapsack vs. Extend+KMN"]
-    S6["6. Shadow Replay Verifier<br/>Physical index build, p95 & buffer verification, auto-teardown"]
+    S4["4. Synthesizer<br/>B-Tree, INCLUDE,<br/>Partial & GIN"]
+    S5["5. hypopg & Solvers<br/>Knapsack vs.<br/>Extend+KMN"]
+    S6["6. Shadow Verifier<br/>Physical build &<br/>p95 / buffer check"]
 
-    UI["7. SQLite WAL Store + FastAPI Explorer UI & Live Playground"]
+    UI["7. SQLite WAL +<br/>FastAPI Explorer UI"]
 
     SRC --> S1
     S1 --> S2 --> S3 --> CI
