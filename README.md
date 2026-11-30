@@ -2,7 +2,9 @@
 
 **Adaptive PostgreSQL 18 Query Plan Regression Gate & Counterfactual Index Advisor**
 
-QueryPulse is a local-first PostgreSQL performance engineering CLI and explorer built in Python 3.12. It combines real `libpg_query` SQL AST analysis (`pglast`), hardware-invariant `EXPLAIN (ANALYZE, BUFFERS)` plan-tree differencing, zero-lock `hypopg` counterfactual index evaluation, HOT-update write-amplification modeling, and physical shadow replay verification.
+QueryPulse is a local-first PostgreSQL performance engineering CLI and interactive web explorer built in Python 3.12. It combines real `libpg_query` SQL AST analysis (`pglast`), hardware-invariant `EXPLAIN (ANALYZE, BUFFERS)` plan-tree differencing, zero-lock `hypopg` counterfactual index evaluation, HOT-update write-amplification modeling, and physical shadow replay verification.
+
+> **Live Explorer & Playground:** https://querypulse-explorer.onrender.com
 
 ---
 
@@ -42,22 +44,71 @@ SQL Logs / .sql / pg_stat_statements
                                                         │
                                                         ▼
                                        [7. SQLite WAL Store + FastAPI Explorer UI]
-                                       
-Quick Start
-1. Install (Python 3.12+)
+```
 
+### Key Engineering Design Choices
+
+* **Hardware-Invariant CI Gating:** Instead of flaky wall-clock latency assertions on shared CI runners, `querypulse diff` gates PRs on deterministic plan topology, shared/temp buffer ratios, disk spills, cardinality $q$-error, and PostgreSQL 18 `Index Searches` (exit code `1` on `FAIL`, SARIF 2.1.0 + GitHub PR Markdown output).
+* **Strict Read-Only & Rollback Guardrails:** Production/target connections enforce `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`, `statement_timeout`, and `lock_timeout`. DML `EXPLAIN ANALYZE` calls on shadow databases execute strictly inside rolled-back `SAVEPOINT` blocks.
+* **HOT-Update Breakage Modeling:** Indexes covering frequently `UPDATE`d columns that are not yet indexed permanently disable PostgreSQL Heap-Only Tuple (HOT) updates. QueryPulse weights unindexed updated columns separately from already-indexed columns and surfaces HOT impact per recommendation.
+* **Submodular Multi-Index Selection (`extend_kmn`):** Keeps chosen hypothetical indexes active inside a pinned `hypopg` session across greedy rounds so PostgreSQL's real planner accounts for overlapping index interaction rather than summing isolated gains.
+
+---
+
+## Quick Start
+
+### 1. Install (Python 3.12+)
+
+```bash
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # Linux/macOS:        source .venv/bin/activate
 pip install -e ".[dev]"
+```
 
-2. Start the Local PostgreSQL 18 + hypopg Docker Harness
+### 2. Start the Local PostgreSQL 18 + `hypopg` Docker Harness
 
+```bash
 docker compose up -d --build
 querypulse doctor
+```
 
-3. Run the End-to-End Benchmark & Launch Explorer UI
+### 3. Run the End-to-End Benchmark & Launch Explorer UI
 
+```bash
 querypulse benchmark --rows 25000
 querypulse ui
 # Open [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser
+```
+
+---
+
+## CLI Reference
+
+| Command | Purpose |
+| :--- | :--- |
+| `querypulse doctor` | Verify SQLite WAL store, PG 18 version, read-only guardrail, `hypopg`, and `pg_stat_statements` |
+| `querypulse ingest -n NAME -s sql_file -f workload.sql` | Parse, scrub PII, fingerprint, and store a workload (supports `sql_file`, `log`, `pg_stat`) |
+| `querypulse snapshot -l LABEL -f queries.sql` | Capture normalized `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` plans |
+| `querypulse diff -b main -c pr-42 -F sarif -o diff.sarif` | Diff two snapshots (`table`, `md`, `json`, `sarif`); exits `1` on critical regressions |
+| `querypulse advise -w NAME -s extend_kmn --budget-mb 50` | Synthesize and optimize indexes under storage + HOT write-penalty constraints |
+| `querypulse verify -a ADVICE_ID -f queries.sql` | Physically materialize advised indexes on shadow PG 18 and verify p95 & buffer drops |
+| `querypulse benchmark --rows 25000` | Seed multi-table schema on shadow DB and benchmark the full pipeline |
+| `querypulse ui --port 8765` | Launch the local FastAPI + Interactive Plan-Diff, Pareto Frontier & Live Playground UI |
+
+---
+
+## Verification & Quality Checks
+
+```bash
+ruff check src tests
+mypy src
+pytest tests/unit -v
+pytest tests/integration -v -m integration
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `ruff`, `mypy --strict`, all unit tests, and all live Dockerized PostgreSQL 18 + `hypopg` integration tests on every push and pull request.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
