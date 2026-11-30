@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "querypulse"
+version = "0.1.0"
+description = "Adaptive PostgreSQL query plan regression detector and counterfactual index advisor"
+requires-python = ">=3.12"
+dependencies = [
+    "pglast>=7.21",
+    "psycopg[binary]>=3.2.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "typer>=0.12.5",
+    "rich>=13.9.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=5.0.0",
+    "mypy>=1.11.0",
+    "ruff>=0.7.0",
+]
+
+[project.scripts]
+querypulse = "querypulse.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/querypulse"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["pglast", "pglast.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: tests requiring live Dockerized PostgreSQL 18 + hypopg containers",
+]

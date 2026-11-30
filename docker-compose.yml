@@ -1,0 +1,47 @@
+services:
+  pg18-target:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.pg18
+    container_name: querypulse-pg18-target
+    environment:
+      POSTGRES_USER: qp_admin
+      POSTGRES_PASSWORD: qp_admin_pass
+      POSTGRES_DB: querypulse_target
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./docker/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - pg18_target_data:/var/lib/postgresql
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qp_admin -d querypulse_target"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pg18-shadow:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.pg18
+    container_name: querypulse-pg18-shadow
+    environment:
+      POSTGRES_USER: qp_admin
+      POSTGRES_PASSWORD: qp_admin_pass
+      POSTGRES_DB: querypulse_shadow
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./docker/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - pg18_shadow_data:/var/lib/postgresql
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qp_admin -d querypulse_shadow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg18_target_data:
+  pg18_shadow_data:
