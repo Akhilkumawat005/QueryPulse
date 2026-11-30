@@ -109,6 +109,3 @@ pytest tests/integration -v -m integration
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `ruff`, `mypy --strict`, all unit tests, and all live Dockerized PostgreSQL 18 + `hypopg` integration tests on every push and pull request.
 
-## License
-
-MIT — see [LICENSE](LICENSE).
