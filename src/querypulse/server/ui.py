@@ -424,7 +424,10 @@ UPDATE orders SET status = 'shipped' WHERE id = 99182;</textarea>
       document.getElementById("pg-cand-json").value = JSON.stringify(candSample, null, 2);
     }
 
-    document.getElementById("btn-load-sample").addEventListener("click", loadSampleExplain);
+    document.getElementById("btn-load-sample").addEventListener("click", () => {
+      loadSampleExplain();
+      document.getElementById("btn-run-diff").click();
+    });
 
     document.getElementById("btn-run-sql").addEventListener("click", async () => {
       const out = document.getElementById("pg-sql-out");
