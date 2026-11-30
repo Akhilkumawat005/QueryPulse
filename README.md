@@ -24,26 +24,27 @@ Reproducible end-to-end benchmark (`querypulse benchmark --rows 25000` across `2
 
 ## Core Architecture
 
-```text
-SQL Logs / .sql / pg_stat_statements
-        │
-        ▼
-[1. Ingestion & AST Analyzer (pglast)]
-  • Structural fingerprinting & PII literal scrubbing ($1, $2...)
-  • Lexically scoped CTE/alias resolution, predicate extraction & HOT write profiling
-        │
-        ├──► [2. Telemetry Collector] ──► [3. Semantic Plan-Tree Differ] ──► CLI / Markdown / JSON / SARIF (CI Gate)
-        │     EXPLAIN (ANALYZE, BUFFERS)   Category-aware node alignment,
-        │     Exclusive time/buffer math,  SEQ_SCAN_FLIP, NESTED_LOOP_FLIP,
-        │     q-error, PG 18 Index Searches TEMP_SPILL, BUFFER_EXPLOSION
-        │
-        └──► [4. Candidate Synthesizer] ──► [5. Pinned-Session hypopg & Solvers] ──► [6. Shadow Replay Verifier]
-              Selectivity-ordered B-Tree,    Read-only hypopg_create_index &         Physical index build on shadow DB,
-              Covering INCLUDE, MCV Partial, hypopg_hide_index bloat scan;           measured p95 & buffer drops,
-              Track B GIN (shadow_physical)  0/1 Knapsack vs. Write-Aware Extend+KMN automated teardown
-                                                        │
-                                                        ▼
-                                       [7. SQLite WAL Store + FastAPI Explorer UI]
+```mermaid
+flowchart TD
+    SRC["SQL Logs / .sql / pg_stat_statements"]
+    S1["1. Ingestion & AST Analyzer (pglast)<br/>Fingerprinting, PII scrubbing, CTE/alias & HOT write profiling"]
+
+    S2["2. Telemetry Collector<br/>EXPLAIN (ANALYZE, BUFFERS), q-error & PG 18 Index Searches"]
+    S3["3. Semantic Plan-Tree Differ<br/>SEQ_SCAN_FLIP, NESTED_LOOP_FLIP, TEMP_SPILL, BUFFER_EXPLOSION"]
+    CI["CI/CD Regression Gate<br/>CLI / Markdown / JSON / SARIF 2.1.0"]
+
+    S4["4. Candidate Synthesizer<br/>Selectivity B-Tree, INCLUDE, Partial & GIN"]
+    S5["5. Pinned-Session hypopg & Solvers<br/>hypopg_create/hide_index, 0/1 Knapsack vs. Extend+KMN"]
+    S6["6. Shadow Replay Verifier<br/>Physical index build, p95 & buffer verification, auto-teardown"]
+
+    UI["7. SQLite WAL Store + FastAPI Explorer UI & Live Playground"]
+
+    SRC --> S1
+    S1 --> S2 --> S3 --> CI
+    S1 --> S4 --> S5 --> S6
+    S3 --> UI
+    S5 --> UI
+    S6 --> UI
 ```
 
 ### Key Engineering Design Choices
