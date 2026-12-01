@@ -157,11 +157,22 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     }
     .empty { color: var(--muted); padding: 18px; text-align: center; }
     .err { color: var(--fail); font-weight: 600; }
+      .brand { display: flex; align-items: center; gap: 10px; }
+    .brand svg { flex-shrink: 0; }
   </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%230f172a' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Cpolyline points='6,19 12,19 15,12 19,25 22,17 25,19 30,19' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 </head>
 <body>
   <header>
-    <h1>QueryPulse Explorer</h1>
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+        <ellipse cx="18" cy="11" rx="8.5" ry="3" fill="none" stroke="#93a4cc" stroke-width="1.5" />
+        <path d="M9.5 11v13c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3V11" fill="none" stroke="#93a4cc" stroke-width="1.5" />
+        <polyline points="6,19 12,19 15,13 19,24 22,17 25,19 30,19" fill="none" stroke="#38bdf8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h1>QueryPulse Explorer</h1>
+    </div>
     <span id="health-status">Loading store...</span>
   </header>
   <main>
